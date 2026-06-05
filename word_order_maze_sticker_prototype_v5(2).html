@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Word Order Maze Builder</title>
+<style>
+:root{--black:#171717;--ink:#1f1f1f;--paper:#fff2df;--pink:#f08af1;--pink2:#d95be5;--orange:#ffa91f;--cream:#fff8ee;--line:#151515}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Impact,Haettenschweiler,'Arial Black',system-ui,sans-serif;background:radial-gradient(circle at 10% 10%,#ffffff12 0 1px,transparent 1px),radial-gradient(circle at 70% 30%,#ffffff10 0 1px,transparent 1px),linear-gradient(135deg,#1a1a1a,#111);background-size:18px 18px,26px 26px,auto;color:var(--ink);overflow-x:hidden}
+.app{width:min(1440px,100%);margin:auto;padding:28px;display:grid;grid-template-columns:minmax(650px,1.35fr) minmax(360px,.75fr);gap:28px;position:relative}
+.header{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start}
+.titleStack{position:relative;min-height:142px;padding-left:170px}
+.pencil{position:absolute;left:0;top:8px;font-size:98px;transform:rotate(-24deg);filter:drop-shadow(5px 5px 0 #fff0d9)}
+.label{display:inline-block;padding:16px 30px;border:5px solid var(--line);border-radius:10px;background:var(--pink);box-shadow:8px 8px 0 #fff0d9;transform:rotate(-.4deg);font-size:54px;line-height:.9;letter-spacing:1px}
+.label.big{background:var(--paper);font-size:64px;margin-top:-5px;transform:rotate(.4deg)}
+.modeButtons{display:flex;gap:14px;align-items:center;margin-top:52px}
+.mode{border:5px solid var(--line);background:var(--paper);border-radius:12px;padding:20px 28px;box-shadow:5px 5px 0 #fff0d9;font-size:24px;cursor:pointer;transition:all .2s ease;font-family:Impact,'Arial Black',sans-serif}
+.mode.active{background:var(--pink);box-shadow:5px 5px 0 #fff0d9,0 0 15px var(--pink2)}
+.mode:hover{transform:translateY(-2px)}
+.board{background:#2a2a2a;border:6px solid var(--paper);border-radius:18px;padding:22px;box-shadow:0 0 0 4px #000,10px 10px 0 #0008;position:relative;width:max-content;max-width:100%}
+.board:before{content:"START";position:absolute;left:-8px;top:-42px;background:var(--pink);border:4px solid var(--line);padding:10px 20px;border-radius:8px;transform:rotate(-6deg);box-shadow:4px 4px 0 #fff0d9;font-size:20px;z-index:10;min-width:96px;text-align:center}
+.board:after{content:"FINISH";position:absolute;right:-18px;bottom:-14px;background:var(--orange);border:4px solid var(--line);padding:12px 18px;border-radius:8px;transform:rotate(-8deg);box-shadow:4px 4px 0 #fff0d9;font-size:26px;z-index:10}
+.maze{display:grid;gap:6px}
+.cell{width:72px;height:72px;border:4px solid #111;border-radius:12px;background:#303030;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Arial Black',Arial,sans-serif;position:relative;user-select:none;box-shadow:inset 0 2px 0 #ffffff12,3px 4px 0 #111;overflow:hidden}
+.path{background:var(--paper)}
+.wall{background:var(--paper)}
+.wall.stripeA{background:var(--paper)}
+.wall.stripeB{background:var(--paper)}
+.word{background:var(--paper);color:#111;font-weight:900}
+.word.trap{background:var(--paper);color:#111}
+.collected{background:var(--paper);color:#111;font-weight:900;outline:4px solid var(--orange)}
+.wordText{width:100%;padding:3px;display:block;overflow-wrap:anywhere;word-break:normal;hyphens:auto;line-height:1.02;font-size:clamp(10px,1.35vw,20px);white-space:pre-line}
+.player{outline:6px solid var(--pink);z-index:5;color:transparent!important}
+.player:before{content:"🧑‍🎤";font-size:40px;position:absolute;filter:drop-shadow(3px 3px 0 #fff0d9)}
+.side{display:flex;flex-direction:column;gap:22px}
+.paper{background:var(--paper);border:4px solid var(--line);border-radius:10px;padding:28px;box-shadow:7px 7px 0 #0006;position:relative;transform:rotate(.5deg)}
+.paper:nth-child(even){transform:rotate(-.5deg)}
+.tag{position:absolute;left:24px;top:-23px;background:var(--pink);border:4px solid var(--line);padding:9px 20px;border-radius:6px;font-size:22px;transform:rotate(-1deg)}
+.status{font-size:32px;line-height:1.25;margin-top:18px;min-height:92px}
+.orderBox{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.slot{min-width:70px;min-height:58px;border:3px dashed #111;border-radius:10px;background:#fff8ee;display:flex;align-items:center;justify-content:center;padding:8px;font-family:'Arial Black',Arial,sans-serif;font-size:18px;font-weight:bold;line-height:1.05;text-align:center;overflow-wrap:anywhere;hyphens:auto;white-space:pre-line}
+.slot.empty{border-color:var(--pink2);color:var(--pink2)}
+.btnRow{display:flex;gap:20px;flex-wrap:wrap}
+.btn{border:5px solid var(--line);border-radius:12px;background:var(--orange);padding:18px 26px;box-shadow:5px 5px 0 #fff0d9;font-size:24px;font-family:Impact,'Arial Black',sans-serif;cursor:pointer;color:#171717;transition:all .2s ease}
+.btn:hover{transform:translateY(-3px);box-shadow:5px 8px 0 #fff0d9}
+.btn.pink{background:var(--pink)}.btn.cream{background:var(--paper)}
+.dpad{display:flex;justify-content:center;gap:16px;margin-top:26px}
+.key{width:70px;height:70px;border:5px solid var(--line);background:var(--pink);border-radius:12px;box-shadow:5px 5px 0 #fff0d9;font-size:42px;cursor:pointer;transition:all .15s ease}
+.key:hover{transform:translateY(-3px);box-shadow:5px 8px 0 #fff0d9}
+.key.left,.key.right{background:var(--pink)}.key.up,.key.down{background:var(--orange)}
+.teacherPanel{grid-column:1/-1;background:var(--paper);border:5px solid var(--line);border-radius:16px;padding:20px;box-shadow:7px 7px 0 #0008;display:none}
+.teacherPanel.show{display:block}
+textarea{width:100%;height:190px;border:4px solid #111;border-radius:10px;background:#fff8ee;padding:14px;font:18px Arial,sans-serif}
+.teacherPanel .btn{margin-top:12px}
+.tip{font:18px/1.4 Arial,sans-serif}
+.tape{position:absolute;width:92px;height:28px;background:#eee0c8cc;top:-14px;right:40px;transform:rotate(-9deg)}
+.counterNote{font:16px/1.4 Arial,sans-serif;margin:8px 0 0;color:#333}
+@media(max-width:1100px){.app{grid-template-columns:1fr}.header{grid-template-columns:1fr}.modeButtons{margin-top:0}.cell{width:58px;height:58px}.wordText{font-size:clamp(9px,2vw,16px)}.label{font-size:38px}.label.big{font-size:44px}.titleStack{padding-left:60px}.pencil{font-size:68px}.board:before{display:none}}
+@media(max-width:620px){.app{padding:16px}.cell{width:34px;height:34px;border-width:2px;border-radius:7px}.wordText{font-size:9px;line-height:.96;padding:1px}.maze{gap:3px}.board{padding:10px}.status{font-size:24px}.label,.label.big{font-size:32px;padding:12px}.mode{font-size:18px;padding:12px}.header{padding-top:42px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="header">
+<div class="titleStack"><div class="pencil">✏️</div><div class="label">WORD ORDER</div><br><div class="label big">MAZE BUILDER</div></div>
+<div class="modeButtons"><button class="mode active" onclick="toggleTeacher(event)">🧑‍🏫 TEACHER</button><button class="mode" onclick="hideTeacher()">🕵️ STUDENT</button></div>
+</header>
+
+<section id="teacherPanel" class="teacherPanel show">
+<b style="font-size:26px">Teacher Mode</b>
+<p class="tip">Enter up to 20 A1+ sentences, one per line. Every sentence gets a new random maze route.</p>
+<textarea id="sentences">I am from Italy.
+She likes English very much.
+We go to school by bus.
+My brother plays football after school.
+They watch videos in the evening.
+I have a small dog.
+He drinks milk every morning.
+My mum cooks dinner at home.
+We play games after class.
+She reads books in her room.
+I do my homework after school.
+They live in a big house.
+He goes to bed at nine.
+We eat pizza on Friday.
+My sister likes funny videos.
+I speak English with my teacher.
+They are happy today.
+The cat sleeps on the chair.
+I listen to music every day.
+We visit grandma on Sunday.</textarea>
+<button class="btn pink" onclick="startGame()">BUILD MAZE</button>
+<p class="counterNote" id="sentenceCount">20 sentences loaded. Maximum: 20.</p>
+</section>
+
+<main class="board"><div id="maze" class="maze"></div></main>
+
+<aside class="side">
+<section class="paper"><div class="tape"></div><div class="tag" id="progress">SENTENCE 1 / 20</div><div class="status" id="status">Collect the words<br>in the correct order!</div></section>
+<section class="paper"><div class="tag">YOUR ORDER</div><div class="orderBox" id="orderBox"></div></section>
+<div class="btnRow"><button class="btn" onclick="restartRound()">↺ RESTART</button><button class="btn pink" onclick="toggleAnswer()">👁 SHOW</button><button class="btn cream" onclick="nextRound()">NEXT →</button></div>
+<section class="paper"><div class="tape"></div><p class="tip"><b>💡 Tip:</b> English word order usually follows <b style="color:#e27800">Subject + Verb + Object.</b></p></section>
+</aside>
+
+<div style="grid-column:1/-1" class="dpad">
+<button class="key left" onclick="move(-1,0)">←</button><button class="key up" onclick="move(0,-1)">↑</button><button class="key down" onclick="move(0,1)">↓</button><button class="key right" onclick="move(1,0)">→</button>
+</div>
+</div>
+
+<script>
+const W=10,H=7,MAX_SENTENCES=20;
+let sentences=[],round=0,grid=[],player={x:0,y:0},words=[],nextIndex=0,answerShown=false,route=[];
+const decoys=['am','is','are','the','a','by','on','at','in','very','much','too','not','to','with','after','before','every','my','your'];
+
+function clean(s){return s.trim().replace(/[.!?]+$/,'')}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function key(x,y){return x+','+y}
+
+function toggleTeacher(e){document.getElementById('teacherPanel').classList.toggle('show');document.querySelectorAll('.mode').forEach(btn=>btn.classList.remove('active'));if(e&&e.target)e.target.classList.add('active')}
+function hideTeacher(){document.getElementById('teacherPanel').classList.remove('show');document.querySelectorAll('.mode').forEach(btn=>btn.classList.remove('active'));document.querySelectorAll('.mode')[1].classList.add('active')}
+
+function startGame(){
+sentences=document.getElementById('sentences').value.split('\n').map(clean).filter(Boolean).slice(0,MAX_SENTENCES);
+if(!sentences.length)sentences=['I am from Italy'];
+round=0;buildRound();hideTeacher()
+}
+
+function buildRound(){
+words=sentences[round].split(/\s+/).filter(w=>w.length>0);
+if(words.length>18)words=words.slice(0,18);
+nextIndex=0;answerShown=false;generateMaze();render();status('Collect the words<br>in the correct order!')
+}
+
+function findRandomRoute(requiredCells){
+const start={x:0,y:0},target={x:W-1,y:H-1};
+for(let attempt=0;attempt<900;attempt++){
+let current={...start},visited=new Set([key(current.x,current.y)]),path=[{...current}],guard=0;
+while(path.length<requiredCells&&guard<260){
+guard++;
+let dirs=shuffle([[1,0],[-1,0],[0,1],[0,-1]]),options=[];
+for(const [dx,dy] of dirs){
+const nx=current.x+dx,ny=current.y+dy;
+if(nx<0||ny<0||nx>=W||ny>=H)continue;
+if(visited.has(key(nx,ny)))continue;
+options.push({x:nx,y:ny})
+}
+if(!options.length)break;
+options.sort((a,b)=>{
+const da=Math.abs(a.x-target.x)+Math.abs(a.y-target.y);
+const db=Math.abs(b.x-target.x)+Math.abs(b.y-target.y);
+return (Math.random()-.5)+(path.length>requiredCells*.55?da-db:0)
+});
+current=options[0];visited.add(key(current.x,current.y));path.push({...current})
+}
+if(path.length>=requiredCells)return path.slice(0,requiredCells)
+}
+let path=[];
+for(let y=0;y<H;y++){let xs=[...Array(W).keys()];if((y+round)%2)xs.reverse();for(const x of xs)path.push({x,y})}
+if(round%2)path.reverse();
+const startIndex=path.findIndex(p=>p.x===0&&p.y===0);
+if(startIndex>0)path=[...path.slice(startIndex),...path.slice(0,startIndex)];
+return path.slice(0,requiredCells)
+}
+
+function generateMaze(){
+const needed=Math.min(W*H, Math.max(words.length*3+5, 24 + Math.floor(Math.random()*14)));
+route=findRandomRoute(needed);
+const routeSet=new Set(route.map(p=>key(p.x,p.y)));
+grid=Array.from({length:H},()=>Array.from({length:W},()=>({type:'wall',text:'',stripe:Math.random()<.5?'stripeA':'stripeB'})));
+route.forEach(p=>{grid[p.y][p.x]={type:'path',text:''}});
+player={...route[0]};
+
+// Place sentence words along the route with random gaps.
+// This keeps the correct sentence order, but makes the route much less predictable.
+let available = [];
+for(let i=1;i<route.length;i++) available.push(i);
+let positions = [];
+let cursor = 1 + Math.floor(Math.random()*2);
+for(let i=0;i<words.length;i++){
+  const remainingWords = words.length - i;
+  const remainingCells = route.length - cursor;
+  if(remainingCells <= remainingWords){
+    positions.push(cursor);
+    cursor++;
+  } else {
+    positions.push(cursor);
+    cursor += 1 + Math.floor(Math.random()*3);
+  }
+}
+if(positions[positions.length-1] >= route.length){
+  positions = [];
+  const step = Math.max(1, Math.floor((route.length-2)/words.length));
+  for(let i=0;i<words.length;i++) positions.push(1+i*step);
+}
+
+for(let i=0;i<words.length;i++){
+const p=route[positions[i]];
+if(!p)break;
+grid[p.y][p.x]={type:'word',text:words[i],index:i,trap:false}
+}
+
+// Add more open branches and side corridors, so the correct path is not visually obvious.
+const branchCount=18+Math.floor(Math.random()*16);
+for(let i=0;i<branchCount;i++){
+const base=route[Math.floor(Math.random()*route.length)];
+let bx=base.x, by=base.y;
+const branchLength=1+Math.floor(Math.random()*3);
+for(let step=0; step<branchLength; step++){
+const dirs=shuffle([[1,0],[-1,0],[0,1],[0,-1]]);
+let opened=false;
+for(const [dx,dy] of dirs){
+const nx=bx+dx,ny=by+dy;
+if(nx<0||ny<0||nx>=W||ny>=H)continue;
+if(grid[ny][nx].type==='wall'&&Math.random()<.85){
+  grid[ny][nx]={type:'path',text:''};
+  bx=nx; by=ny; opened=true;
+  break;
+}
+}
+if(!opened)break;
+}
+}
+
+// Add fake word tiles both on side paths and walls.
+let trapPool=shuffle([...decoys,...words.filter(w=>!decoys.includes(w)).slice(0,6)]).slice(0,10);
+for(const trap of trapPool){
+let placed=false;
+for(let attempt=0;attempt<100&&!placed;attempt++){
+let tx=Math.floor(Math.random()*W),ty=Math.floor(Math.random()*H);
+if((tx===player.x&&ty===player.y)||routeSet.has(key(tx,ty)))continue;
+if(grid[ty][tx].type==='wall'||grid[ty][tx].type==='path'){grid[ty][tx]={type:'word',text:trap,trap:true};placed=true}
+}
+}
+}
+
+function hyphenateDisplay(word){
+if(!word)return '';
+if(word.length<=6)return word;
+const parts=[];let rest=word;
+while(rest.length>6){parts.push(rest.slice(0,5)+'-');rest=rest.slice(5)}
+parts.push(rest);
+return parts.join('\n')
+}
+function renderWord(text){const span=document.createElement('span');span.className='wordText';span.textContent=hyphenateDisplay(text);return span}
+
+function render(){
+let m=document.getElementById('maze');
+m.style.gridTemplateColumns=`repeat(${W},auto)`;
+m.innerHTML='';
+for(let y=0;y<H;y++){for(let x=0;x<W;x++){
+let c=grid[y][x],d=document.createElement('div'),cls=c.type;
+if(c.type==='wall'&&c.stripe)cls+=' '+c.stripe;
+if(c.trap)cls='word trap';
+if(player.x===x&&player.y===y)cls+=' player';
+d.className='cell '+cls;
+if(!(player.x===x&&player.y===y)&&c.text)d.appendChild(renderWord(c.text));
+m.appendChild(d)
+}}
+document.getElementById('progress').textContent=`SENTENCE ${round+1} / ${sentences.length}`;
+let box=document.getElementById('orderBox');box.innerHTML='';
+for(let i=0;i<words.length;i++){
+let s=document.createElement('div');s.className='slot '+(i>=nextIndex?'empty':'');
+const txt=i<nextIndex?words[i]:(answerShown?words[i]:'?');
+s.textContent=hyphenateDisplay(txt);
+box.appendChild(s)
+}
+}
+
+function status(t){document.getElementById('status').innerHTML=t}
+function move(dx,dy){
+let nx=player.x+dx,ny=player.y+dy;
+if(nx<0||ny<0||nx>=W||ny>=H)return;
+let c=grid[ny][nx];
+if(c.type==='wall'){status('Oops!<br>A wall blocks your way.');return}
+player={x:nx,y:ny};
+if(c.type==='word'){
+if(c.trap){status('Grammar trap!<br>That word is not next.')}
+else if(c.index===nextIndex){
+c.type='collected';
+status(nextIndex===words.length-1?'✨ Sentence complete!':'Nice! Keep going.');
+nextIndex++;
+if(nextIndex===words.length)setTimeout(()=>status('🎉 Perfect word order!'),250)
+}else{status(`Careful!<br>You need: "${words[nextIndex]}"`)}
+}
+render()
+}
+function restartRound(){buildRound()}
+function nextRound(){round=(round+1)%sentences.length;buildRound()}
+function toggleAnswer(){answerShown=!answerShown;render();status(answerShown?sentences[round]:'Collect the words<br>in the correct order!')}
+
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-1,0);if(e.key==='ArrowRight')move(1,0);if(e.key==='ArrowUp')move(0,-1);if(e.key==='ArrowDown')move(0,1)});
+document.getElementById('sentences').addEventListener('input',()=>{const count=document.getElementById('sentences').value.split('\n').map(clean).filter(Boolean).slice(0,MAX_SENTENCES).length;document.getElementById('sentenceCount').textContent=`${count} sentence${count===1?'':'s'} loaded. Maximum: ${MAX_SENTENCES}.`});
+startGame();
+</script>
+</body>
+</html>
